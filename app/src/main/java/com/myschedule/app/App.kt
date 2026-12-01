@@ -1,0 +1,23 @@
+package com.myschedule.app
+
+import android.app.Application
+import com.myschedule.app.system.NotificationHelper
+import com.myschedule.app.system.Scheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+class App : Application() {
+    val graph: AppGraph by lazy { AppGraph(this) }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun onCreate() {
+        super.onCreate()
+        NotificationHelper.createChannel(this)
+        scope.launch {
+            graph.repository.ensureDefaults()
+            Scheduler.rescheduleAll(this@App)
+        }
+    }
+}

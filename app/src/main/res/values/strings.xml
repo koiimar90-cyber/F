@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">My Schedule</string>
+    <string name="widget_small_name">Расписание · малый</string>
+    <string name="widget_medium_name">Расписание · средний</string>
+    <string name="widget_large_name">Расписание · большой</string>
+    <string name="widget_small_desc">Текущий урок и время до его конца</string>
+    <string name="widget_medium_desc">Урок, таймер, прогресс и следующий предмет</string>
+    <string name="widget_large_desc">Полная картина дня: таймер, прогресс и все уроки</string>
+</resources>
