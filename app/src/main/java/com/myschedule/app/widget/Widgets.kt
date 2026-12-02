@@ -1,38 +1,44 @@
-
 package com.myschedule.app.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
-import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.defaultWeight
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.myschedule.app.MainActivity
+import com.myschedule.app.domain.displayIcon
 import com.myschedule.app.domain.fmtTime
 
 // ---------------------------------------------------------------- виджеты
@@ -73,58 +79,90 @@ class LargeWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = LargeScheduleWidget()
 }
 
-// ---------------------------------------------------------------- общее
+// ---------------------------------------------------------------- общие детали
 
-private fun root(p: WidgetPalette): GlanceModifier =
-    GlanceModifier
+@Composable
+private fun rootModifier(ctx: Context, snap: WidgetSnapshot): GlanceModifier {
+    val size = LocalSize.current
+    val bmp = remember(size, snap.tokens, snap.opacity) {
+        WidgetBackground.create(ctx, size.width.value, size.height.value, snap.tokens, snap.opacity)
+    }
+    return GlanceModifier
         .fillMaxSize()
-        .background(p.background)
-        .cornerRadius(24.dp)
+        .background(ImageProvider(bmp))
         .clickable(actionStartActivity<MainActivity>())
+}
 
-private fun style(
-    color: ColorProvider,
-    size: Int,
-    weight: FontWeight = FontWeight.Normal
-) = TextStyle(
-    color = color,
-    fontSize = size.sp,
-    fontWeight = weight
-)
+private fun st(color: ColorProvider, size: Int, weight: FontWeight = FontWeight.Normal) =
+    TextStyle(color = color, fontSize = size.sp, fontWeight = weight)
+
+@Composable
+private fun IconTile(emoji: String, size: Dp, p: WP) {
+    Box(
+        modifier = GlanceModifier.size(size).background(p.panel).cornerRadius(10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(emoji, style = TextStyle(color = p.text, fontSize = (size.value * 0.55f).sp))
+    }
+}
+
+@Composable
+private fun RoomPill(room: String, p: WP) {
+    Text(
+        "каб. $room", maxLines = 1, style = st(p.text, 10, FontWeight.Medium),
+        modifier = GlanceModifier.background(p.panel).cornerRadius(8.dp).padding(horizontal = 6.dp, vertical = 1.dp),
+    )
+}
+
+/** Шесть точек Пн–Сб: сегодняшний день выделен. */
+@Composable
+private fun DaysDots(snap: WidgetSnapshot, p: WP) {
+    val today = snap.now.dayOfWeek.value - 1
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        for (i in 0..5) {
+            val isToday = i == today
+            Text("●", style = TextStyle(color = if (isToday) p.accent else p.muted, fontSize = if (isToday) 9.sp else 7.sp))
+            Spacer(GlanceModifier.width(3.dp))
+        }
+    }
+}
+
+@Composable
+private fun UpcomingRow(l: com.myschedule.app.data.Lesson, p: WP, nameSize: Int = 12, infoSize: Int = 10) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(l.displayIcon(), style = TextStyle(color = p.text, fontSize = (nameSize + 2).sp))
+        Spacer(GlanceModifier.width(6.dp))
+        Column {
+            Text(l.subject, maxLines = 1, style = st(p.text, nameSize, FontWeight.Bold))
+            Text(
+                listOfNotNull(fmtTime(l.startMinutes), l.room.takeIf { it.isNotBlank() }?.let { "каб. $it" }).joinToString(" · "),
+                maxLines = 1, style = st(p.muted, infoSize),
+            )
+        }
+    }
+}
 
 // ---------------------------------------------------------------- малый (2×2)
 
 @Composable
 fun SmallContent(ctx: Context, snap: WidgetSnapshot) {
-    val p = WidgetPalette(snap.dark)
+    val p = WP(snap.tokens)
     val m = snap.toModel()
-
-    Column(modifier = root(p).padding(12.dp)) {
-        Text(
-            m.label.uppercase(),
-            maxLines = 1,
-            style = style(p.secondary, 10, FontWeight.Medium)
-        )
-
-        Spacer(GlanceModifier.height(2.dp))
-
-        Text(
-            m.title,
-            maxLines = 2,
-            style = style(p.primary, 15, FontWeight.Bold)
-        )
-
+    Column(modifier = rootModifier(ctx, snap).padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(m.icon, style = TextStyle(color = p.text, fontSize = 16.sp))
+            Spacer(GlanceModifier.width(6.dp))
+            Text(m.label.uppercase(), maxLines = 1, style = st(p.muted, 9, FontWeight.Medium))
+        }
+        Spacer(GlanceModifier.height(3.dp))
+        Text(m.title, maxLines = 2, style = st(p.text, 15, FontWeight.Bold))
         Spacer(GlanceModifier.defaultWeight())
-
         if (m.timerSeconds != null) {
-            AndroidRemoteViews(
-                TimerViews.build(ctx, m.timerSeconds, p.primaryInt, 24f)
-            )
+            AndroidRemoteViews(TimerViews.build(ctx, m.timerSeconds, p.textInt, 24f))
+        } else {
+            m.timeRange?.let { Text(it, maxLines = 1, style = st(p.text, 17, FontWeight.Bold)) }
         }
-
-        m.smallNext?.let {
-            Text(it, maxLines = 1, style = style(p.secondary, 11))
-        }
+        Text(m.smallNext, maxLines = 1, style = st(p.muted, 11))
     }
 }
 
@@ -132,81 +170,57 @@ fun SmallContent(ctx: Context, snap: WidgetSnapshot) {
 
 @Composable
 fun MediumContent(ctx: Context, snap: WidgetSnapshot) {
-    val p = WidgetPalette(snap.dark)
+    val p = WP(snap.tokens)
     val m = snap.toModel()
-    val accent = ColorProvider(m.accent ?: p.primaryRaw)
-    val compact = LocalSize.current.height < 100.dp
+    val size = LocalSize.current
+    val showPanel = size.width >= 230.dp && m.upcoming.isNotEmpty()
+    val rows = if (size.height < 120.dp) 2 else 3
 
-    Column(modifier = root(p).padding(14.dp)) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                snap.dayName.uppercase(),
-                maxLines = 1,
-                style = style(p.secondary, 10, FontWeight.Medium)
-            )
-
-            Spacer(GlanceModifier.defaultWeight())
-
-            Text(
-                m.label,
-                maxLines = 1,
-                style = style(p.secondary, 11, FontWeight.Medium)
-            )
-        }
-
-        Spacer(GlanceModifier.height(6.dp))
-
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = GlanceModifier.defaultWeight()) {
-                Text(
-                    m.title,
-                    maxLines = 1,
-                    style = style(p.primary, 19, FontWeight.Bold)
-                )
-
-                m.detail?.let {
-                    Text(it, maxLines = 1, style = style(p.secondary, 11))
+    Row(modifier = rootModifier(ctx, snap).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
+            Text(m.label.uppercase(), maxLines = 1, style = st(p.muted, 10, FontWeight.Medium))
+            Spacer(GlanceModifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(m.icon, 30.dp, p)
+                Spacer(GlanceModifier.width(8.dp))
+                Column {
+                    Text(m.title, maxLines = 1, style = st(p.text, 15, FontWeight.Bold))
+                    m.room?.let { RoomPill(it, p) }
                 }
             }
-
+            Spacer(GlanceModifier.defaultWeight())
             if (m.timerSeconds != null) {
-                Column(horizontalAlignment = Alignment.End) {
-                    AndroidRemoteViews(
-                        TimerViews.build(ctx, m.timerSeconds, p.primaryInt, 28f)
-                    )
-
-                    m.timerCaption?.let {
-                        Text(it, maxLines = 1, style = style(p.secondary, 10))
+                AndroidRemoteViews(TimerViews.build(ctx, m.timerSeconds, p.textInt, 30f))
+                m.timerCaption?.let { Text(it, maxLines = 1, style = st(p.muted, 10)) }
+                m.progress?.let {
+                    if (size.height >= 110.dp) {
+                        Spacer(GlanceModifier.height(4.dp))
+                        LinearProgressIndicator(
+                            progress = it, modifier = GlanceModifier.fillMaxWidth(),
+                            color = p.accent, backgroundColor = p.track,
+                        )
                     }
                 }
+            } else {
+                m.timeRange?.let { Text(it, maxLines = 1, style = st(p.text, 24, FontWeight.Bold)) }
+                m.dayLabel?.let { Text(it, maxLines = 1, style = st(p.accent, 13, FontWeight.Bold)) }
+            }
+            if (size.height >= 130.dp) {
+                Spacer(GlanceModifier.height(6.dp))
+                DaysDots(snap, p)
             }
         }
-
-        Spacer(GlanceModifier.defaultWeight())
-
-        m.progress?.let {
-            LinearProgressIndicator(
-                progress = it,
-                modifier = GlanceModifier.fillMaxWidth(),
-                color = accent,
-                backgroundColor = p.track
-            )
-        }
-
-        if (!compact) {
-            Spacer(GlanceModifier.height(6.dp))
-
-            Text(
-                m.nextLine,
-                maxLines = 1,
-                style = style(p.primary, 12, FontWeight.Medium)
-            )
+        if (showPanel) {
+            Spacer(GlanceModifier.width(10.dp))
+            Column(
+                modifier = GlanceModifier.defaultWeight().fillMaxHeight().background(p.panel).cornerRadius(16.dp).padding(10.dp),
+            ) {
+                Text("ДАЛЬШЕ", maxLines = 1, style = st(p.muted, 9, FontWeight.Medium))
+                m.upcoming.take(rows).forEach { (l, _) ->
+                    Spacer(GlanceModifier.height(5.dp))
+                    UpcomingRow(l, p)
+                }
+            }
         }
     }
 }
@@ -215,164 +229,62 @@ fun MediumContent(ctx: Context, snap: WidgetSnapshot) {
 
 @Composable
 fun LargeContent(ctx: Context, snap: WidgetSnapshot) {
-    val p = WidgetPalette(snap.dark)
+    val p = WP(snap.tokens)
     val m = snap.toModel()
-    val accent = ColorProvider(m.accent ?: p.primaryRaw)
-    val nowSec = snap.nowSeconds
+    val size = LocalSize.current
+    val maxRows = ((size.height.value - 300f) / 30f).toInt().coerceIn(0, 6)
+    val rest = m.upcoming.take(maxRows)
 
-    // Сколько строк остальных уроков влезает по высоте.
-    val maxRows = ((LocalSize.current.height.value - 330f) / 24f)
-        .toInt()
-        .coerceIn(0, 7)
-
-    val rest = snap.lessons.withIndex()
-        .filter { (_, l) ->
-            l.startMinutes * 60 > nowSec && l.id != m.next?.id
-        }
-        .take(maxRows)
-
-    Column(modifier = root(p).padding(16.dp)) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    Column(modifier = rootModifier(ctx, snap).padding(16.dp)) {
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = GlanceModifier.defaultWeight()) {
-                Text(
-                    snap.dayName,
-                    maxLines = 1,
-                    style = style(p.primary, 18, FontWeight.Bold)
-                )
-
-                Text(
-                    snap.dateText,
-                    maxLines = 1,
-                    style = style(p.secondary, 11)
-                )
+                Text(snap.dayName, maxLines = 1, style = st(p.text, 18, FontWeight.Bold))
+                Text(snap.dateText, maxLines = 1, style = st(p.muted, 11))
             }
-
-            Text(
-                m.label,
-                maxLines = 1,
-                style = style(p.secondary, 12, FontWeight.Medium)
-            )
+            Text(m.label.uppercase(), maxLines = 1, style = st(p.muted, 10, FontWeight.Medium))
         }
-
         Spacer(GlanceModifier.height(10.dp))
 
-        Column(
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .background(p.card)
-                .cornerRadius(18.dp)
-                .padding(14.dp)
-        ) {
-            Text(
-                m.title,
-                maxLines = 2,
-                style = style(p.primary, 22, FontWeight.Bold)
-            )
-
-            m.detail?.let {
-                Text(it, maxLines = 1, style = style(p.secondary, 12))
-            }
-
-            if (m.timerSeconds != null) {
-                Spacer(GlanceModifier.height(6.dp))
-
-                AndroidRemoteViews(
-                    TimerViews.build(ctx, m.timerSeconds, p.primaryInt, 38f)
-                )
-
-                m.timerCaption?.let {
-                    Text(it, maxLines = 1, style = style(p.secondary, 11))
-                }
-            }
-
-            m.progress?.let {
-                Spacer(GlanceModifier.height(10.dp))
-
-                LinearProgressIndicator(
-                    progress = it,
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    color = accent,
-                    backgroundColor = p.track
-                )
-            }
-        }
-
-        m.next?.let { next ->
-            Spacer(GlanceModifier.height(8.dp))
-
-            Row(
-                modifier = GlanceModifier
-                    .fillMaxWidth()
-                    .background(p.card)
-                    .cornerRadius(14.dp)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Column(modifier = GlanceModifier.fillMaxWidth().background(p.panel).cornerRadius(18.dp).padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(m.icon, 44.dp, p)
+                Spacer(GlanceModifier.width(10.dp))
                 Column(modifier = GlanceModifier.defaultWeight()) {
+                    Text(m.title, maxLines = 2, style = st(p.text, 20, FontWeight.Bold))
                     Text(
-                        "СЛЕДУЮЩИЙ УРОК",
-                        maxLines = 1,
-                        style = style(p.secondary, 9, FontWeight.Medium)
-                    )
-
-                    Text(
-                        next.subject,
-                        maxLines = 1,
-                        style = style(p.primary, 14, FontWeight.Bold)
+                        listOfNotNull(m.timeRange, m.room?.let { "каб. $it" }).joinToString(" · "),
+                        maxLines = 1, style = st(p.muted, 12),
                     )
                 }
-
-                Text(
-                    "${fmtTime(next.startMinutes)}–${fmtTime(next.endMinutes)}",
-                    maxLines = 1,
-                    style = style(p.primary, 12, FontWeight.Medium)
-                )
+            }
+            if (m.timerSeconds != null) {
+                Spacer(GlanceModifier.height(8.dp))
+                AndroidRemoteViews(TimerViews.build(ctx, m.timerSeconds, p.textInt, 38f))
+                m.timerCaption?.let { Text(it, maxLines = 1, style = st(p.muted, 11)) }
+                m.progress?.let {
+                    Spacer(GlanceModifier.height(10.dp))
+                    LinearProgressIndicator(
+                        progress = it, modifier = GlanceModifier.fillMaxWidth(),
+                        color = p.accent, backgroundColor = p.track,
+                    )
+                }
+            } else {
+                m.dayLabel?.let {
+                    Spacer(GlanceModifier.height(6.dp))
+                    Text(it, maxLines = 1, style = st(p.accent, 16, FontWeight.Bold))
+                }
             }
         }
 
         if (rest.isNotEmpty()) {
-            Spacer(GlanceModifier.height(10.dp))
-
-            Text(
-                "ПОЗЖЕ СЕГОДНЯ",
-                maxLines = 1,
-                style = style(p.secondary, 9, FontWeight.Medium)
-            )
-
-            Spacer(GlanceModifier.height(4.dp))
-
-            rest.forEach { (index, l) ->
-                Row(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "${index + 1}",
-                        maxLines = 1,
-                        style = style(p.secondary, 12)
-                    )
-
-                    Spacer(GlanceModifier.width(10.dp))
-
-                    Text(
-                        l.subject,
-                        maxLines = 1,
-                        modifier = GlanceModifier.defaultWeight(),
-                        style = style(p.primary, 13)
-                    )
-
-                    Text(
-                        fmtTime(l.startMinutes),
-                        maxLines = 1,
-                        style = style(p.secondary, 12)
-                    )
-                }
+            Spacer(GlanceModifier.height(12.dp))
+            Text("ДАЛЬШЕ", maxLines = 1, style = st(p.muted, 9, FontWeight.Medium))
+            rest.forEach { (l, _) ->
+                Spacer(GlanceModifier.height(6.dp))
+                UpcomingRow(l, p, nameSize = 13, infoSize = 11)
             }
         }
+        Spacer(GlanceModifier.defaultWeight())
+        DaysDots(snap, p)
     }
 }

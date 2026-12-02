@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose { }
             }
-            MyScheduleTheme(dark) { AppRoot(vm) }
+            MyScheduleTheme(settings.style, dark, settings.animatedBackground) { AppRoot(vm) }
         }
     }
 

@@ -45,3 +45,13 @@ fun greeting(hour: Int): String = when (hour) {
     in 18..22 -> "Добрый вечер"
     else -> "Доброй ночи"
 }
+
+/** 8100 → «2 ч 15 мин» (округление вверх до минуты). */
+fun fmtHM(seconds: Long): String = fmtDuration(((seconds.coerceAtLeast(0) + 59) / 60).toInt().coerceAtLeast(1))
+
+fun lessonsWord(n: Int): String = when {
+    n % 100 in 11..14 -> "уроков"
+    n % 10 == 1 -> "урок"
+    n % 10 in 2..4 -> "урока"
+    else -> "уроков"
+}

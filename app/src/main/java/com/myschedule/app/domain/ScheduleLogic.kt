@@ -122,3 +122,22 @@ fun generateBells(
         BellSlot(n, s.coerceIn(0, 1438), e.coerceIn(1, 1439))
     }
 }
+
+/** Ближайший учебный день после [from] (завтра, послезавтра …) вместе с его уроками. */
+data class NextDay(val offset: Int, val date: java.time.LocalDate, val lessons: List<Lesson>)
+
+fun nextLessonDay(all: List<Lesson>, from: java.time.LocalDate): NextDay? {
+    for (offset in 1..7) {
+        val date = from.plusDays(offset.toLong())
+        val lessons = all.filter { it.dayOfWeek == date.dayOfWeek.value }.sortedBy { it.startMinutes }
+        if (lessons.isNotEmpty()) return NextDay(offset, date, lessons)
+    }
+    return null
+}
+
+fun relativeDayLabel(offset: Int, date: java.time.LocalDate): String = when (offset) {
+    0 -> "Сегодня"
+    1 -> "Завтра"
+    2 -> "Послезавтра"
+    else -> Days.full[date.dayOfWeek.value - 1]
+}

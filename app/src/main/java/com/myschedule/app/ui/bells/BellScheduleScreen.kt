@@ -19,12 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +39,12 @@ import com.myschedule.app.domain.fmtTime
 import com.myschedule.app.ui.AppCard
 import com.myschedule.app.ui.AppViewModel
 import com.myschedule.app.ui.ConfirmDialog
+import com.myschedule.app.ui.Panel
+import com.myschedule.app.ui.PrimaryButton
+import com.myschedule.app.ui.SecondaryButton
+import com.myschedule.app.ui.appear
+import com.myschedule.app.ui.theme.AppTheme
+import com.myschedule.app.ui.theme.headText
 import com.myschedule.app.ui.SectionTitle
 import com.myschedule.app.ui.StepperDialog
 import com.myschedule.app.ui.StepperRow
@@ -78,7 +81,7 @@ fun BellScheduleScreen(vm: AppViewModel, padding: PaddingValues, onBack: () -> U
         item(key = "top") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад") }
-                Text("Звонки", style = MaterialTheme.typography.headlineMedium)
+                Text(headText("Звонки"), style = MaterialTheme.typography.headlineMedium, color = AppTheme.tokens.text)
             }
         }
 
@@ -96,7 +99,7 @@ fun BellScheduleScreen(vm: AppViewModel, padding: PaddingValues, onBack: () -> U
                     StepperRow("Большая перемена после урока", bigAfter, "", 0, (count - 1).coerceAtLeast(0), 1, { bigAfter = it }, zeroLabel = "нет")
                     if (bigAfter > 0) StepperRow("Длина большой перемены", bigLen, "мин", 5, 60, 5, { bigLen = it })
                     Spacer(Modifier.height(6.dp))
-                    Button(onClick = { confirmGenerate = true }, modifier = Modifier.fillMaxWidth()) {
+                    PrimaryButton(onClick = { confirmGenerate = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("Создать расписание звонков")
                     }
                 }
@@ -112,10 +115,9 @@ fun BellScheduleScreen(vm: AppViewModel, padding: PaddingValues, onBack: () -> U
                 if (next != null) {
                     val gap = next.startMinutes - b.endMinutes
                     Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-                        Surface(
-                            onClick = { breakIdx = i }, shape = CircleShape,
-                            color = if (gap < 0) cs.error.copy(alpha = 0.15f) else cs.surfaceContainer,
-                            border = BorderStroke(1.dp, if (gap < 0) cs.error.copy(alpha = 0.5f) else cs.outlineVariant),
+                        Panel(
+                            onClick = { breakIdx = i },
+                            borderColor = if (gap < 0) cs.error.copy(alpha = 0.6f) else null,
                         ) {
                             Text(
                                 when {
@@ -124,8 +126,8 @@ fun BellScheduleScreen(vm: AppViewModel, padding: PaddingValues, onBack: () -> U
                                     else -> "Перемена ${fmtDuration(gap)}"
                                 },
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (gap < 0) cs.error else cs.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                color = if (gap < 0) cs.error else AppTheme.tokens.muted,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
                             )
                         }
                     }
@@ -135,7 +137,7 @@ fun BellScheduleScreen(vm: AppViewModel, padding: PaddingValues, onBack: () -> U
 
         item(key = "actions") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-                OutlinedButton(
+                SecondaryButton(
                     onClick = {
                         val last = bells.maxByOrNull { it.number }
                         val s = ((last?.endMinutes ?: 500) + if (last == null) 0 else 10).coerceAtMost(1380)
@@ -144,7 +146,7 @@ fun BellScheduleScreen(vm: AppViewModel, padding: PaddingValues, onBack: () -> U
                     enabled = bells.size < 12,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Добавить звонок") }
-                Button(onClick = { confirmApply = true }, enabled = bells.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                PrimaryButton(onClick = { confirmApply = true }, enabled = bells.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
                     Text("Применить ко всем дням")
                 }
                 Text(
@@ -218,17 +220,14 @@ fun BellScheduleScreen(vm: AppViewModel, padding: PaddingValues, onBack: () -> U
 
 @Composable
 private fun BellRow(bell: BellSlot, onStart: () -> Unit, onEnd: () -> Unit, onDelete: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(22.dp), color = cs.surfaceContainerHigh,
-        border = BorderStroke(1.dp, cs.outlineVariant), modifier = Modifier.fillMaxWidth(),
-    ) {
+    val t = AppTheme.tokens
+    Panel(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${bell.number}", style = MaterialTheme.typography.titleLarge, color = cs.onSurfaceVariant, modifier = Modifier.width(30.dp))
+            Text("${bell.number}", style = MaterialTheme.typography.titleLarge, color = t.muted, modifier = Modifier.width(30.dp))
             TimeButton("Начало", bell.startMinutes, Modifier.weight(1f), onStart)
             Spacer(Modifier.width(8.dp))
             TimeButton("Конец", bell.endMinutes, Modifier.weight(1f), onEnd)
-            IconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, contentDescription = "Удалить", tint = cs.onSurfaceVariant) }
+            IconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, contentDescription = "Удалить", tint = t.muted) }
         }
     }
 }

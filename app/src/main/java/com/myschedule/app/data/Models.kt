@@ -13,6 +13,10 @@ data class Lesson(
     val startMinutes: Int,
     val endMinutes: Int,
     val color: Int,
+    /** Эмодзи-иконка предмета; пусто = подбирается автоматически по названию. */
+    val icon: String = "",
+    /** Короткая заметка / домашнее задание. */
+    val note: String = "",
 )
 
 /** Слот расписания звонков: номер урока → время начала и конца. */

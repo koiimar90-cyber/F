@@ -18,6 +18,8 @@ object BackupManager {
                     .put("start", it.startMinutes)
                     .put("end", it.endMinutes)
                     .put("color", it.color)
+                    .put("icon", it.icon)
+                    .put("note", it.note)
             )
         }
         val bs = JSONArray()
@@ -52,6 +54,8 @@ object BackupManager {
                 startMinutes = s,
                 endMinutes = e,
                 color = o.optInt("color", SubjectColors.forSubject(subject)),
+                icon = o.optString("icon", "").take(8),
+                note = o.optString("note", "").take(120),
             )
         }
 

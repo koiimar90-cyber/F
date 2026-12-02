@@ -38,8 +38,8 @@ class ScheduleRepository(
     suspend fun swapContent(a: Lesson, b: Lesson) {
         dao.updateAll(
             listOf(
-                a.copy(subject = b.subject, room = b.room, color = b.color),
-                b.copy(subject = a.subject, room = a.room, color = a.color),
+                a.copy(subject = b.subject, room = b.room, color = b.color, icon = b.icon, note = b.note),
+                b.copy(subject = a.subject, room = a.room, color = a.color, icon = a.icon, note = a.note),
             )
         )
         changed()

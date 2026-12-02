@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.myschedule.app.App
 import com.myschedule.app.data.AppSettings
+import com.myschedule.app.data.AppStyle
 import com.myschedule.app.data.BellSlot
 import com.myschedule.app.data.Lesson
 import com.myschedule.app.data.ThemeMode
@@ -108,7 +109,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- настройки ----------
-    fun setTheme(m: ThemeMode) = viewModelScope.launch { store.setTheme(m) }
+    fun setTheme(m: ThemeMode) = viewModelScope.launch { store.setTheme(m); com.myschedule.app.widget.WidgetUpdater.updateAll(getApplication()) }
+    fun setStyle(s: AppStyle) = viewModelScope.launch { store.setStyle(s); com.myschedule.app.widget.WidgetUpdater.updateAll(getApplication()) }
+    fun setAnimatedBackground(v: Boolean) = viewModelScope.launch { store.setAnimatedBackground(v) }
+    fun setWidgetOpacity(v: Float) = viewModelScope.launch { store.setWidgetOpacity(v); com.myschedule.app.widget.WidgetUpdater.updateAll(getApplication()) }
     fun setNotificationsEnabled(v: Boolean) = viewModelScope.launch { store.setNotificationsEnabled(v); reschedule() }
     fun setNotifyBefore(v: Boolean) = viewModelScope.launch { store.setNotifyBefore(v); reschedule() }
     fun setNotifyStart(v: Boolean) = viewModelScope.launch { store.setNotifyStart(v); reschedule() }
